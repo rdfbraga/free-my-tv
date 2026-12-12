@@ -106,7 +106,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
     // "All Apps" sheet.
     private static final int COLUMNS = 5, VISIBLE_ROWS = 3;
     private static final float GRID_W = 300, GRID_H = 169, GRID_GAP = 40, GRID_ROW = 239, GRID_TOP = 196, GRID_RADIUS = 22;
-    private static final int SMOKE = 0xFF0C2466, INK = 0xFF1C1C1E, WHITE = 0xFFF5F5F7;
+    private static final int SMOKE = 0xFF16358F, INK = 0xFF1C1C1E, WHITE = 0xFFF5F5F7;
     private static final int UP_COLOR = 0xFF30D158, DOWN_COLOR = 0xFFFF453A;
     private static final long TOAST_MS = 6000, FADE_MS = 800;
     /** Blur radii of the shadow and shadowDeep paints (Shadows needs them to draw the same blur on older TVs). */
@@ -1313,7 +1313,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
 
     /** The plain background's colour at height y (0 = top, 1 = bottom), as drawLightSky draws it. */
     private int plainAt(float y, int card) {
-        if (!continueMode()) return blend(0xFFEBEBF0, 0xFF1A4CC4, night);
+        if (!continueMode()) return blend(0xFFEBEBF0, 0xFF3375F0, night);
         return blend(tintColor(card), 0xFF000000, 0.2f * y);   // under drawTint's shade
     }
 
@@ -3249,9 +3249,13 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
                     drawerIndex = nearestIn(0, drawerInputs, drawerRects[drawerIndex].centerX());
                 } else if (dy < 0) {
                     // Up from the top row goes to the top buttons.
-                    if (statusItems.isEmpty()) return;
-                    zone = Z_STATUS;
-                    statusIndex = nearest(statusRects, drawerRects[drawerIndex].centerX());
+                    if (lightButtons.isEmpty()) return;
+                    zone = Z_TOP;
+                    float cx = drawerRects[drawerIndex].centerX();
+                    topIndex = 3;
+                    for (int i = 3; i < 3 + lightButtons.size(); i++) {
+                        if (Math.abs(topRects[i].centerX() - cx) < Math.abs(topRects[topIndex].centerX() - cx)) topIndex = i;
+                    }
                 } else if (talkBack() && !widgets().isEmpty()) {
                     // Only with TalkBack: the widgets are there to be read, and this is how it gets to them.
                     zone = WIDGETS;
@@ -4609,7 +4613,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         android.graphics.ColorFilter v = veil(tone(0.32f, 0.42f) * Ui.clamp(drawer.value), blend(0xFFFFFFFF, 0xFF000000, night));
         if (bgTo == null || (fading && bgFrom == null)) {
             if (lightGradient == null) lightGradient = Ui.gradient(h, 0xFFF5F5F7, 0xFFE2E2E7);
-            if (nightGradient == null) nightGradient = Ui.gradient(h, 0xFF2D6FF5, 0xFF0A2A96);
+            if (nightGradient == null) nightGradient = Ui.gradient(h, 0xFF4A94FF, 0xFF2058E0);
             fill.setColorFilter(v);
             fill.setColor(0xFF000000);
             if (continueMode()) {
@@ -4930,6 +4934,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
             case Z_SHELF:
                 // Up from an empty shelf too: move()'s older zones (the hero, the corner capsule) aren't drawn any more.
                 if (dy >= 0) return false;
+                if (!picksMode() && !drawerItems.isEmpty()) return false;   // up goes to the cards (move())
                 if (!picksMode()) {
                     // No tabs or picks: up goes to what you were watching, or to the corner buttons.
                     if (continueMode() && !watching.isEmpty()) {
@@ -4979,6 +4984,13 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
                 break;
             case Z_TOP:
                 if (dx != 0 && !picksMode() && topIndex + dx < 3) return true;   // no tabs to the left
+                if (dy > 0 && !picksMode() && !drawerItems.isEmpty() && topIndex >= 3) {
+                    // Down from the corner buttons goes to the cards, landing on their top row.
+                    zone = Z_DRAWER;
+                    drawerIndex = nearestIn(0, drawerInputs > 0 ? drawerInputs : drawerItems.size(), topRects[topIndex].centerX());
+                    for (int i = 0; i < drawerFocus.length; i++) drawerFocus[i].snap(i == drawerIndex ? 1 : 0);
+                    break;
+                }
                 if (dy > 0 && !picksMode()) {
                     zone = continueMode() && !watching.isEmpty() ? Z_WATCH : Z_SHELF;
                     break;
