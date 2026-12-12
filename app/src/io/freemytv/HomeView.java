@@ -106,7 +106,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
     // "All Apps" sheet.
     private static final int COLUMNS = 5, VISIBLE_ROWS = 3;
     private static final float GRID_W = 300, GRID_H = 169, GRID_GAP = 40, GRID_ROW = 239, GRID_TOP = 196, GRID_RADIUS = 22;
-    private static final int SMOKE = 0xFF111113, INK = 0xFF1C1C1E, WHITE = 0xFFF5F5F7;
+    private static final int SMOKE = 0xFF0C2466, INK = 0xFF1C1C1E, WHITE = 0xFFF5F5F7;
     private static final int UP_COLOR = 0xFF30D158, DOWN_COLOR = 0xFFFF453A;
     private static final long TOAST_MS = 6000, FADE_MS = 800;
     /** Blur radii of the shadow and shadowDeep paints (Shadows needs them to draw the same blur on older TVs). */
@@ -1313,7 +1313,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
 
     /** The plain background's colour at height y (0 = top, 1 = bottom), as drawLightSky draws it. */
     private int plainAt(float y, int card) {
-        if (!continueMode()) return blend(0xFFEBEBF0, 0xFF141416, night);
+        if (!continueMode()) return blend(0xFFEBEBF0, 0xFF1A4CC4, night);
         return blend(tintColor(card), 0xFF000000, 0.2f * y);   // under drawTint's shade
     }
 
@@ -1341,7 +1341,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
 
     /** Day or night right now (from the sun at your location); `animate`: with the transition. */
     private void checkNight(boolean animate) {
-        boolean want = data.isNight(System.currentTimeMillis());
+        boolean want = true;   // always the dark look: white text on blue glass
         if (want == nightTarget) return;
         nightTarget = want;
         if (animate && running) {
@@ -1679,6 +1679,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
 
     /** Shelf layer: the glass bar and its shadow (it only changes with the background). */
     private void drawPlatter(Canvas c) {
+        if (true) return;   // the apps float on the background, with no glass bar under them
         if (shelf.isEmpty()) return;
         float radius = (TILE_RADIUS + SHELF_PAD) * k;
         tmp.set(platterRect);
@@ -2067,9 +2068,9 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
 
     private void layoutDrawer() {
         int n = drawerItems.size();
-        float left = (MARGIN + 32) * k, right = CONTENT_R * k;
+        float left = 92 * k, right = 1860 * k;
         // The left column: the inputs on the top row, the shortcuts (and Home Assistant) on the row below.
-        float tilesRight = 608 * k;
+        float tilesRight = 588 * k;
         float gap = 18 * k;
         int perRow = Math.max(1, Math.max(drawerInputs, n - drawerInputs));
         float tw = Math.min(ROW_H * k, (tilesRight - left - (perRow - 1) * gap) / perRow);   // square tiles
@@ -2085,9 +2086,9 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         }
         float cardsTop = CARDS_TOP * k;
         // The weather card sits in the middle; the quotes take what is left on the right.
-        inputsCard.set(MARGIN * k, cardsTop, 640 * k, cardsTop + CARDS_H * k);
-        weatherCard.set(670 * k, cardsTop, 1330 * k, cardsTop + CARDS_H * k);
-        quotesCard.set(1360 * k, cardsTop, right, cardsTop + CARDS_H * k);
+        inputsCard.set(60 * k, cardsTop, 620 * k, cardsTop + CARDS_H * k);
+        weatherCard.set(645 * k, cardsTop, 1305 * k, cardsTop + CARDS_H * k);
+        quotesCard.set(1330 * k, cardsTop, right, cardsTop + CARDS_H * k);
         snap(inputsCard);
         snap(weatherCard);
         snap(quotesCard);
@@ -2408,11 +2409,11 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
             float gw = Glyphs.width(getContext(), HomeData.COINS[i], cap);
             Glyphs.coin(getContext(), c, HomeData.COINS[i], x + 14 * k, mid, cap, tone(L_DIM, 0xCCFFFFFF));
             c.drawText(HomeData.coinName(i), x + Math.max(gw, 28 * k) / 2 + 30 * k, base, cardText);
-            c.drawText(priceText[i], right - 128 * k, base, pricePaint);
+            c.drawText(priceText[i], right - 118 * k, base, pricePaint);
             double change = data.changes[i];
             if (Double.isNaN(change)) continue;
             int color = change >= 0 ? tone(0xFF248A3D, UP_COLOR) : tone(0xFFD70015, DOWN_COLOR);
-            tmp.set(right - 108 * k, mid - 17 * k, right, mid + 17 * k);
+            tmp.set(right - 98 * k, mid - 17 * k, right, mid + 17 * k);
             fill.setShader(null);
             fill.setColor(Ui.alpha(color, 0.2f));
             c.drawRoundRect(tmp, 17 * k, 17 * k, fill);
@@ -4608,7 +4609,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         android.graphics.ColorFilter v = veil(tone(0.32f, 0.42f) * Ui.clamp(drawer.value), blend(0xFFFFFFFF, 0xFF000000, night));
         if (bgTo == null || (fading && bgFrom == null)) {
             if (lightGradient == null) lightGradient = Ui.gradient(h, 0xFFF5F5F7, 0xFFE2E2E7);
-            if (nightGradient == null) nightGradient = Ui.gradient(h, 0xFF1C1C1E, 0xFF0B0B0D);
+            if (nightGradient == null) nightGradient = Ui.gradient(h, 0xFF2D6FF5, 0xFF0A2A96);
             fill.setColorFilter(v);
             fill.setColor(0xFF000000);
             if (continueMode()) {
