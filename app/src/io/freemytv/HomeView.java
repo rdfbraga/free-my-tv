@@ -940,6 +940,8 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         lDate = Ui.text(Ui.semibold, 30 * k, L_DIM);
         lClock = Ui.numbers(Ui.light, 112 * k, L_INK);
         lClock.setLetterSpacing(-0.01f);
+        lDate.setShadowLayer(8 * k, 0, 2 * k, 0x8C000000);   // soft shadows, as under the cards' text
+        lClock.setShadowLayer(12 * k, 0, 3 * k, 0x8C000000);
         lWeather = Ui.text(Ui.medium, 34 * k, L_DIM);
         lClockQuote = Ui.numbers(Ui.medium, 28 * k, L_DIM);
         lightGradient = tintShade = null;
@@ -1424,8 +1426,8 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         lCardMeta.setColor(tone(L_DIM, 0xFF98989D));
         lQuote.setColor(tone(L_FAINT, 0xB8FFFFFF));
         lTip.setColor(tone(L_INK, WHITE));
-        lDate.setColor(tone(L_DIM, 0xFF98989D));
-        lClock.setColor(tone(L_INK, WHITE));
+        lDate.setColor(tone(L_DIM, 0xFFFFFFFF));
+        lClock.setColor(tone(L_INK, 0xFFFFFFFF));
         lWeather.setColor(tone(L_DIM, 0xFF98989D));
         lClockQuote.setColor(tone(L_DIM, 0xFF98989D));
         staleQuote.setColor(tone(L_FAINT, 0x99FFFFFF));
