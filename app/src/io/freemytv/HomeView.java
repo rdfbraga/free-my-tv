@@ -102,6 +102,8 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
     private static final float CAPSULE_TOP = 46, CAPSULE_H = 68, BUTTON = 56;
     // Bottom drawer (measured with it open; everything moves up by SHIFT).
     private static final float SHIFT = 560, ROW_TITLE_1 = 316, ROW_TOP_1 = 328, ROW_TITLE_2 = 470, ROW_TOP_2 = 482, ROW_H = 104;
+    /** false: no standing inputs/shortcuts card; the HDMI Inputs button opens the list over the cards, until you leave it. */
+    private static final boolean INPUT_CARDS = false;
     private static final float CARDS_TOP = 270, CARDS_H = 336;   // the inputs, weather and quotes cards, in the middle
     // "All Apps" sheet.
     private static final int COLUMNS = 5, VISIBLE_ROWS = 3;
@@ -2087,8 +2089,13 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         float cardsTop = CARDS_TOP * k;
         // The weather card sits in the middle; the quotes take what is left on the right.
         inputsCard.set(60 * k, cardsTop, 620 * k, cardsTop + CARDS_H * k);
-        weatherCard.set(645 * k, cardsTop, 1305 * k, cardsTop + CARDS_H * k);
-        quotesCard.set(1330 * k, cardsTop, right, cardsTop + CARDS_H * k);
+        if (INPUT_CARDS) {
+            weatherCard.set(645 * k, cardsTop, 1305 * k, cardsTop + CARDS_H * k);
+            quotesCard.set(1330 * k, cardsTop, right, cardsTop + CARDS_H * k);
+        } else {
+            weatherCard.set(80 * k, cardsTop, 960 * k, cardsTop + CARDS_H * k);
+            quotesCard.set(1000 * k, cardsTop, 1840 * k, cardsTop + CARDS_H * k);
+        }
         snap(inputsCard);
         snap(weatherCard);
         snap(quotesCard);
@@ -2183,6 +2190,11 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         drawerGlass(c, r, 30 * k, 0.72f, 0x1A000000, 10 * k);
     }
 
+    /** The inputs and shortcuts card: always, or only while the focus is in it (the HDMI Inputs button opens it). */
+    private boolean cardsShown() {
+        return INPUT_CARDS || zone == Z_DRAWER && !sheetOpen;
+    }
+
     private void drawDrawer(Canvas c) {
         if (drawerItems.isEmpty()) return;
         rowTitle.setColor(tone(L_DIM, 0xB3FFFFFF));
@@ -2195,6 +2207,10 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         hourTemp.setColor(drawerInk(0.95f));
         dayLow.setColor(tone(L_DIM, 0xADFFFFFF));
         pricePaint.setColor(drawerInk(0.95f));
+        // The list of inputs takes the weather card's place while it is open (they would overlap).
+        if (Prefs.weather() && (INPUT_CARDS || !cardsShown())) drawWeatherCard(c, weatherCard);
+        if (Prefs.quotes() && HomeData.active().length > 0) drawQuotesCard(c, quotesCard);
+        if (!cardsShown()) return;
         drawerCard(c, inputsCard);
         if (drawerInputs > 0) c.drawText(Ui.tr("Inputs"), drawerRects[0].left + 4 * k, ROW_TITLE_1 * k, rowTitle);
         if (drawerInputs < drawerHome) c.drawText(Ui.tr("Shortcuts"), drawerRects[drawerInputs].left + 4 * k, ROW_TITLE_2 * k, rowTitle);
@@ -2203,8 +2219,6 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         for (int i = 0; i < drawerItems.size(); i++) if (drawerFocus[i].value > 0.02f && (top < 0 || drawerFocus[i].value > drawerFocus[top].value)) top = i;
         for (int i = 0; i < drawerItems.size(); i++) if (i != top) drawDrawerTile(c, i);
         if (top >= 0) drawDrawerTile(c, top);
-        if (Prefs.weather()) drawWeatherCard(c, weatherCard);
-        if (Prefs.quotes() && HomeData.active().length > 0) drawQuotesCard(c, quotesCard);
     }
 
     /** Square drawer button: symbol and name; an input with no device is dimmed. Focused: white, with dark text. */
@@ -2844,7 +2858,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
             }
             return;
         }
-        if (drawerOpen) {
+        if (drawerOpen && cardsShown()) {
             int hit = hit(drawerRects, x, y);
             if (entered(Z_DRAWER, hit) && (zone != Z_DRAWER || drawerIndex != hit)) {
                 zone = Z_DRAWER;
@@ -2950,7 +2964,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
             }
             return;
         }
-        if (drawerOpen) {
+        if (drawerOpen && cardsShown()) {
             int hit = hit(drawerRects, x, y);
             if (hit >= 0) {
                 zone = Z_DRAWER;
@@ -4934,7 +4948,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
             case Z_SHELF:
                 // Up from an empty shelf too: move()'s older zones (the hero, the corner capsule) aren't drawn any more.
                 if (dy >= 0) return false;
-                if (!picksMode() && !drawerItems.isEmpty()) return false;   // up goes to the cards (move())
+                if (INPUT_CARDS && !picksMode() && !drawerItems.isEmpty()) return false;   // up goes to the cards (move())
                 if (!picksMode()) {
                     // No tabs or picks: up goes to what you were watching, or to the corner buttons.
                     if (continueMode() && !watching.isEmpty()) {
@@ -4984,7 +4998,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
                 break;
             case Z_TOP:
                 if (dx != 0 && !picksMode() && topIndex + dx < 3) return true;   // no tabs to the left
-                if (dy > 0 && !picksMode() && !drawerItems.isEmpty() && topIndex >= 3) {
+                if (INPUT_CARDS && dy > 0 && !picksMode() && !drawerItems.isEmpty() && topIndex >= 3) {
                     // Down from the corner buttons goes to the cards, landing on their top row.
                     zone = Z_DRAWER;
                     drawerIndex = nearestIn(0, drawerInputs > 0 ? drawerInputs : drawerItems.size(), topRects[topIndex].centerX());
