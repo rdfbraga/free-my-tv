@@ -2440,9 +2440,11 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         c.drawText(staleText, right, r.top + 54 * k, cardDimRight);
         float cap = Ui.cap(cardText);
         int[] coins = HomeData.active();
+        boolean index = HomeData.showsIbov() && !Double.isNaN(data.ibov);
+        int rows = coins.length + (index ? 1 : 0);
         for (int j = 0; j < coins.length; j++) {
             int i = coins[j];
-            float base = r.top + (110 + 52 * j) * k, mid = base - cap / 2;
+            float base = r.top + (110 + (rows > 4 ? 46 : 52) * j) * k, mid = base - cap / 2;
             float gw = Glyphs.width(getContext(), HomeData.COINS[i], cap);
             Glyphs.coin(getContext(), c, HomeData.COINS[i], x + 14 * k, mid, cap, tone(L_DIM, 0xCCFFFFFF));
             c.drawText(HomeData.coinName(i), x + Math.max(gw, 28 * k) / 2 + 30 * k, base, cardText);
@@ -2457,6 +2459,27 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
             c.drawRoundRect(tmp, 17 * k, 17 * k, fill);
             changePaint.setColor(0xFFFFFFFF);
             c.drawText(changeText[i], tmp.centerX(), mid + Ui.halfCap(changePaint), changePaint);
+        }
+        if (index) {
+            // Ibovespa: the last row, in points, with the same pill
+            float base = r.top + (110 + (rows > 4 ? 46 : 52) * coins.length) * k, mid = base - cap / 2;
+            fill.setShader(null);
+            fill.setColor(0x33FFFFFF);
+            c.drawCircle(x + 14 * k, mid, cap * 0.62f, fill);
+            changePaint.setColor(0xFFFFFFFF);
+            changePaint.setTextSize(15 * k);
+            c.drawText("B3", x + 14 * k, mid + Ui.halfCap(changePaint), changePaint);
+            changePaint.setTextSize(21 * k);
+            c.drawText("Ibovespa", x + 28 * k + 30 * k - 14 * k, base, cardText);
+            c.drawText(HomeData.points(data.ibov), right - 118 * k, base, pricePaint);
+            double change = data.ibovChange;
+            if (!Double.isNaN(change)) {
+                int color = change >= 0 ? 0xFF1B8F4B : 0xFFC93636;
+                tmp.set(right - 98 * k, mid - 17 * k, right, mid + 17 * k);
+                fill.setColor(Ui.alpha(color, 0.95f));
+                c.drawRoundRect(tmp, 17 * k, 17 * k, fill);
+                c.drawText(HomeData.change(change), tmp.centerX(), mid + Ui.halfCap(changePaint), changePaint);
+            }
         }
     }
 

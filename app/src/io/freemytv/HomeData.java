@@ -203,6 +203,10 @@ final class HomeData {
     /** 24 h change (%), in the same order. */
     final double[] changes = {Double.NaN, Double.NaN, Double.NaN, Double.NaN};
     volatile long pricesAt, weatherAt;
+    /** Ibovespa (Brazil's index, Yahoo Finance) and its change since the previous close (%); only where the currency is BRL. */
+    volatile double ibov = Double.NaN, ibovChange = Double.NaN;
+    private volatile long ibovAt, ibovFailedAt;
+    private volatile boolean fetchingIbov;
     volatile Weather weather = new Weather();
 
     private final SharedPreferences cache;
@@ -223,6 +227,11 @@ final class HomeData {
                 String p = cache.getString("prices", null);
                 if (p != null) parsePrices(p);
                 pricesAt = cache.getLong("pricesAt", 0);
+            }
+            if (cache.contains("ibov")) {
+                ibov = Double.parseDouble(cache.getString("ibov", "NaN"));
+                ibovChange = Double.parseDouble(cache.getString("ibovChange", "NaN"));
+                ibovAt = cache.getLong("ibovAt", 0);
             }
             String w = cache.getString("weather", null);
             // The cached forecast is for the city it was fetched for; another city means fetch again.
@@ -300,6 +309,30 @@ final class HomeData {
                 }
             });
         }
+        // Ibovespa, in a Brazilian TV's quotes: its own small request (Yahoo Finance's chart, no key), every 5 minutes
+        if (!fetchingIbov && showsIbov() && (now - ibovAt > PRICES_EVERY || now < ibovAt) && !failedRecently(ibovFailedAt, now)) {
+            fetchingIbov = true;
+            io.execute(() -> {
+                try {
+                    JSONObject meta = new JSONObject(get(IBOV_URL, "Mozilla/5.0 (Linux; Android 13) FreeMyTV"))
+                            .getJSONObject("chart").getJSONArray("result").getJSONObject(0).getJSONObject("meta");
+                    double last = meta.getDouble("regularMarketPrice");
+                    double before = meta.optDouble("chartPreviousClose", meta.optDouble("previousClose", Double.NaN));
+                    if (!(last > 0)) throw new IOException("no price");
+                    ibov = last;
+                    ibovChange = before > 0 ? (last - before) / before * 100 : Double.NaN;
+                    ibovAt = System.currentTimeMillis();
+                    cache.edit().putString("ibov", Double.toString(ibov)).putString("ibovChange", Double.toString(ibovChange))
+                            .putLong("ibovAt", ibovAt).apply();
+                    notifyListeners();
+                } catch (Exception e) {
+                    ibovFailedAt = System.currentTimeMillis();
+                    AppLog.w("ibov: " + e.getMessage());
+                } finally {
+                    fetchingIbov = false;
+                }
+            });
+        }
         boolean moved = !weatherPlace().equals(weatherFor);
         if (!fetchingWeather && (moved || now - weatherAt > WEATHER_EVERY || now < weatherAt) && !failedRecently(weatherFailedAt, now)) {
             fetchingWeather = true;
@@ -321,6 +354,22 @@ final class HomeData {
                 }
             });
         }
+    }
+
+    private static final String IBOV_URL = "https://query1.finance.yahoo.com/v8/finance/chart/%5EBVSP?range=1d&interval=1d";
+
+    /** The Ibovespa row: a Brazilian TV (BRL) with the quotes card on. */
+    static boolean showsIbov() {
+        return Prefs.quotes() && CURRENCY.equals("BRL");
+    }
+
+    /** The index in points, as 128.534 (the language's grouping). */
+    static String points(double v) {
+        if (Double.isNaN(v)) return "—";
+        return Ui.once("points", v, () -> {
+            NumberFormat f = NumberFormat.getIntegerInstance(locale());
+            return f.format(Math.round(v));
+        });
     }
 
     private static boolean failedRecently(long at, long now) {
@@ -455,10 +504,14 @@ final class HomeData {
     }
 
     private static String get(String url) throws IOException {
+        return get(url, "FreeMyTV");
+    }
+
+    private static String get(String url, String agent) throws IOException {
         HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
         c.setConnectTimeout(6000);
         c.setReadTimeout(6000);
-        c.setRequestProperty("User-Agent", "FreeMyTV");
+        c.setRequestProperty("User-Agent", agent);
         try {
             if (c.getResponseCode() != 200) throw new IOException("HTTP " + c.getResponseCode());
             try (InputStream in = c.getInputStream()) {
