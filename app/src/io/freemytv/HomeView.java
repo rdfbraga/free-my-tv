@@ -975,6 +975,10 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         pricePaint = Ui.numbers(Ui.medium, 26 * k, 0xF2FFFFFF);
         pricePaint.setTextAlign(Paint.Align.RIGHT);
         changePaint = Ui.numbers(Ui.semibold, 21 * k, 0xFFFFFFFF);
+        // A soft shadow under the cards' text, so it reads over a bright photo
+        for (Paint p : new Paint[] {rowTitle, cardTitle, cardText, cardDim, cardDimRight, bigTemp, hourPaint, hourTemp, dayLow, pricePaint}) {
+            p.setShadowLayer(8 * k, 0, 2 * k, 0x8C000000);
+        }
         changePaint.setTextAlign(Paint.Align.CENTER);
         sheetTitle = Ui.text(Ui.displaySemibold, 40 * k, 0xFFFFFFFF);
         sheetTitle.setTextAlign(Paint.Align.CENTER);
@@ -2214,15 +2218,15 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
 
     private void drawDrawer(Canvas c) {
         if (drawerItems.isEmpty()) return;
-        rowTitle.setColor(tone(L_DIM, 0xB3FFFFFF));
-        cardTitle.setColor(tone(L_DIM, 0xB3FFFFFF));
+        rowTitle.setColor(tone(L_DIM, 0xE6FFFFFF));
+        cardTitle.setColor(tone(L_DIM, 0xE6FFFFFF));
         cardText.setColor(drawerInk(0.95f));
-        cardDim.setColor(tone(L_DIM, 0xADFFFFFF));
-        cardDimRight.setColor(tone(L_FAINT, 0x99FFFFFF));
+        cardDim.setColor(tone(L_DIM, 0xDDFFFFFF));
+        cardDimRight.setColor(tone(L_FAINT, 0xCCFFFFFF));
         bigTemp.setColor(drawerInk(1));
-        hourPaint.setColor(tone(L_DIM, 0xADFFFFFF));
+        hourPaint.setColor(tone(L_DIM, 0xDDFFFFFF));
         hourTemp.setColor(drawerInk(0.95f));
-        dayLow.setColor(tone(L_DIM, 0xADFFFFFF));
+        dayLow.setColor(tone(L_DIM, 0xDDFFFFFF));
         pricePaint.setColor(drawerInk(0.95f));
         // The list of inputs takes the weather card's place while it is open (they would overlap).
         if (Prefs.weather() && (INPUT_CARDS || !cardsShown())) drawWeatherCard(c, weatherCard);
