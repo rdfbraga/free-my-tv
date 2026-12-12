@@ -15,7 +15,10 @@ arrived (never for the key itself). Android 9 and newer: adb's `content write` i
                    Home Assistant > your profile > Security > Long-lived access tokens (a user of its own that isn't an
                    administrator is safest). Checked against home_assistant_url first, when it's set, with what each of
                    home_assistant_entities becomes on the TV.
-  pexels_api_key   pexels.com/api (free): once a day the TV fetches a few landscape photos of a beach as your photos.
+  unsplash_access_key
+                   unsplash.com/developers (free, a demo app): once a day the TV fetches a few landscape photos of a
+                   beach as your photos. The Access Key (not the Secret key).
+  pixabay_api_key  pixabay.com/api/docs (free), when there's no Unsplash key: the same, from Pixabay.
 """
 import getpass
 import json
@@ -29,7 +32,7 @@ import urllib.error
 import urllib.request
 
 URI = 'content://io.freemytv.secrets/'
-NAMES = ('immich_api_key', 'home_assistant_token', 'pexels_api_key')
+NAMES = ('immich_api_key', 'home_assistant_token', 'unsplash_access_key', 'pixabay_api_key')
 SERIAL = []   # -s <ip>:5555 once connected, so a phone or another TV on adb doesn't get in the way
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -174,21 +177,36 @@ def check_home_assistant(token):
     return None
 
 
-def check_pexels(key):
-    """None if Pexels takes the key, else why not."""
-    req = urllib.request.Request('https://api.pexels.com/v1/search?query=beach&per_page=1',
-                                 headers={'Authorization': key, 'User-Agent': 'FreeMyTV'})
+def check_unsplash(key):
+    """None if Unsplash takes the key, else why not."""
+    req = urllib.request.Request('https://api.unsplash.com/search/photos?query=beach&per_page=1',
+                                 headers={'Authorization': 'Client-ID ' + key, 'User-Agent': 'FreeMyTV'})
     try:
         with urllib.request.build_opener(NoRedirect).open(req, timeout=8) as r:
             r.read(1)
         return None
     except urllib.error.HTTPError as e:
-        return 'Pexels refused this key.' if e.code in (401, 403) else f'Pexels answered HTTP {e.code}.'
+        return 'Unsplash refused this key.' if e.code in (401, 403) else f'Unsplash answered HTTP {e.code}.'
     except Exception as e:
-        return f'Could not reach Pexels from this computer ({e}). Send it anyway with --no-check.'
+        return f'Could not reach Unsplash from this computer ({e}). Send it anyway with --no-check.'
 
 
-CHECKS = {'immich_api_key': check_immich, 'home_assistant_token': check_home_assistant, 'pexels_api_key': check_pexels}
+def check_pixabay(key):
+    """None if Pixabay takes the key, else why not."""
+    req = urllib.request.Request('https://pixabay.com/api/?key=' + key + '&q=beach&per_page=3',
+                                 headers={'User-Agent': 'FreeMyTV'})
+    try:
+        with urllib.request.build_opener(NoRedirect).open(req, timeout=8) as r:
+            r.read(1)
+        return None
+    except urllib.error.HTTPError as e:
+        return 'Pixabay refused this key.' if e.code in (400, 401, 403) else f'Pixabay answered HTTP {e.code}.'
+    except Exception as e:
+        return f'Could not reach Pixabay from this computer ({e}). Send it anyway with --no-check.'
+
+
+CHECKS = {'immich_api_key': check_immich, 'home_assistant_token': check_home_assistant, 'unsplash_access_key': check_unsplash,
+          'pixabay_api_key': check_pixabay}
 
 
 def main():

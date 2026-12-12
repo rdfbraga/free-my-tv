@@ -24,45 +24,46 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /**
- * My Photos from Pexels (free photos, pexels.com/api): with the person's own key sent to the TV by
- * tools/send_key.py into Secrets (never in the APK), once a day a handful of landscape photos for QUERY come through
+ * My Photos from a free stock-photo service (Unsplash, else Pixabay), with the person's own key sent to the TV by
+ * tools/send_key.py into Secrets (never in the APK): once a day a handful of landscape photos for QUERY come through
  * the same import as the ones a computer sends. They are kept as the "service" photos (the same names as ImmichPhotos's,
- * so they are replaced as a set and never mix with tools/photos.py's, which stay). The key goes only to api.pexels.com;
- * the pictures come from images.pexels.com with nothing sent, and nothing is followed on a redirect. A TV without the
+ * so they are replaced as a set and never mix with tools/photos.py's, which stay). The key goes only to its service's
+ * API host; the pictures come from the service's image host, and nothing is followed on a redirect. A TV without a
  * key does nothing here.
  */
-final class PexelsPhotos {
-    private PexelsPhotos() {}
+final class StockPhotos {
+    private StockPhotos() {}
 
     /** What to look for. */
-    private static final String QUERY = "Maragogi beach";
+    private static final String QUERY = "Maragogi beach";   // Unsplash and Pixabay both search by words
     private static final long EVERY_MS = 24 * 3_600_000L;
     private static final long RETRY_MS = 30 * 60_000L;
     private static final long CLAIM_MS = 3_600_000L;
     private static final int COUNT = 10;
     /** The biggest photo taken (a 1.9k one is about 300 KB). */
     private static final long MAX_BYTES = 12L << 20;
-    private static final String API = "https://api.pexels.com/v1/search";
-    private static final String IMAGES = "https://images.pexels.com/";
+    private static final String UNSPLASH_API = "https://api.unsplash.com/", UNSPLASH_IMAGES = "https://images.unsplash.com/";
+    private static final String PIXABAY_API = "https://pixabay.com/api/";
 
     private static final ExecutorService WORKER = Executors.newSingleThreadExecutor();
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
     private static volatile boolean running;
-    private static volatile String key = "";
+    private static volatile String unsplash = "", pixabay = "";
     private static volatile long checkedAt = -1;
 
     /** The key sent to this TV, read again every 30 s at most. */
     static boolean configured(Context c) {
         long now = SystemClock.uptimeMillis();
         if (checkedAt < 0 || now - checkedAt > 30_000) {
-            key = Secrets.get(c, Secrets.PEXELS_KEY);
+            unsplash = Secrets.get(c, Secrets.UNSPLASH_KEY);
+            pixabay = Secrets.get(c, Secrets.PIXABAY_KEY);
             checkedAt = now;
         }
-        return !key.isEmpty();
+        return !unsplash.isEmpty() || !pixabay.isEmpty();
     }
 
     private static File claim(Context app) {
-        return new File(app.getFilesDir(), "pexels-sync.lock");
+        return new File(app.getFilesDir(), "stock-sync.lock");
     }
 
     private static boolean take(Context app) {
@@ -79,7 +80,7 @@ final class PexelsPhotos {
     static void syncIfDue(Context c, Runnable ready) {
         if (!configured(c) || running) return;
         Context app = c.getApplicationContext();
-        File stamp = new File(app.getFilesDir(), "pexels-sync");
+        File stamp = new File(app.getFilesDir(), "stock-sync");
         if (Math.abs(System.currentTimeMillis() - stamp.lastModified()) < EVERY_MS) return;   // 0 when never
         if (!take(app)) return;
         running = true;
@@ -87,9 +88,9 @@ final class PexelsPhotos {
             int n = 0;
             try {
                 n = sync(app);
-                AppLog.w("pexels: " + n + " photos, " + Photos.files(app).size() + " in all");
+                AppLog.w("stock: " + n + " photos, " + Photos.files(app).size() + " in all");
             } catch (Exception e) {
-                AppLog.w("pexels: " + e.getMessage());
+                AppLog.w("stock: " + e.getMessage());
             } finally {
                 touch(stamp, n > 0 ? System.currentTimeMillis() : System.currentTimeMillis() - EVERY_MS + RETRY_MS);
                 claim(app).delete();
@@ -99,14 +100,52 @@ final class PexelsPhotos {
         });
     }
 
-    private static int sync(Context app) throws Exception {
+    /** One photo to take: the name it is kept under (letters, digits, - and _ only) and where it is. */
+    private static final class Found {
+        final String id, url, countUrl;
+
+        Found(String id, String url, String countUrl) {
+            this.id = id;
+            this.url = url;
+            this.countUrl = countUrl;
+        }
+    }
+
+    private static List<Found> search() throws Exception {
+        List<Found> out = new ArrayList<>();
         int page = 1 + new Random().nextInt(2);
-        JSONObject found = new JSONObject(request(API + "?query=" + URLEncoder.encode(QUERY, "UTF-8")
-                + "&orientation=landscape&size=large&per_page=30&page=" + page));
-        JSONArray list = found.optJSONArray("photos");
-        if (list == null || list.length() == 0) throw new IOException("no photos for the search");
-        List<JSONObject> photos = new ArrayList<>();
-        for (int i = 0; i < list.length(); i++) photos.add(list.getJSONObject(i));
+        String q = URLEncoder.encode(QUERY, "UTF-8");
+        if (!unsplash.isEmpty()) {
+            JSONObject found = new JSONObject(request(UNSPLASH_API + "search/photos?query=" + q
+                    + "&orientation=landscape&per_page=30&page=" + page, "Client-ID " + unsplash));
+            JSONArray list = found.optJSONArray("results");
+            for (int i = 0; list != null && i < list.length(); i++) {
+                JSONObject p = list.getJSONObject(i);
+                String id = p.optString("id"), raw = p.optJSONObject("urls") == null ? "" : p.getJSONObject("urls").optString("raw");
+                String count = p.optJSONObject("links") == null ? "" : p.getJSONObject("links").optString("download_location");
+                if (!id.matches("[A-Za-z0-9_-]{5,24}") || !raw.startsWith(UNSPLASH_IMAGES)) continue;
+                // 1920 wide as a JPEG, whatever the original is
+                out.add(new Found("unsplash" + id, raw + (raw.contains("?") ? "&" : "?") + "w=1920&q=80&fm=jpg&fit=max",
+                        count.startsWith(UNSPLASH_API) ? count : null));
+            }
+        } else {
+            JSONObject found = new JSONObject(request(PIXABAY_API + "?key=" + pixabay + "&q=" + q
+                    + "&image_type=photo&orientation=horizontal&min_width=1600&safesearch=true&per_page=30&page=" + page, null));
+            JSONArray list = found.optJSONArray("hits");
+            for (int i = 0; list != null && i < list.length(); i++) {
+                JSONObject p = list.getJSONObject(i);
+                long id = p.optLong("id");
+                String url = p.optString("largeImageURL");
+                if (id <= 0 || !(url.startsWith("https://pixabay.com/") || url.startsWith("https://cdn.pixabay.com/"))) continue;
+                out.add(new Found("pixabay" + id, url, null));
+            }
+        }
+        return out;
+    }
+
+    private static int sync(Context app) throws Exception {
+        List<Found> photos = search();
+        if (photos.isEmpty()) throw new IOException("no photos for the search");
         Collections.shuffle(photos);
         File inbox = Photos.privateInbox(app);
         if (!inbox.isDirectory() && !inbox.mkdirs()) throw new IOException("can't create " + inbox);
@@ -114,14 +153,18 @@ final class PexelsPhotos {
         List<File> previous = new ArrayList<>(Photos.fromImmich(app));
         int got = 0, failed = 0;
         for (int i = 0; i < photos.size() && got < COUNT; i++) {
-            JSONObject p = photos.get(i);
-            long id = p.optLong("id");
-            JSONObject src = p.optJSONObject("src");
-            String url = src == null ? "" : src.optString("large2x");
-            if (id <= 0 || !url.startsWith(IMAGES)) continue;
-            File part = new File(inbox, "." + Photos.IMMICH + "pexels" + id), done = new File(inbox, Photos.IMMICH + "pexels" + id + ".jpg");
+            Found p = photos.get(i);
+            File part = new File(inbox, "." + Photos.IMMICH + p.id), done = new File(inbox, Photos.IMMICH + p.id + ".jpg");
             try {
-                download(url, part);
+                download(p.url, part);
+                // Unsplash asks to be told of each download (its own address; the answer is not read)
+                if (p.countUrl != null) {
+                    try {
+                        request(p.countUrl, "Client-ID " + unsplash);
+                    } catch (IOException ignored) {
+                        // only a count
+                    }
+                }
                 boolean full = Photos.count(app) >= Photos.MAX;
                 if (full) {
                     if (previous.isEmpty()) break;   // all of them are tools/photos.py's
@@ -131,7 +174,7 @@ final class PexelsPhotos {
                 if (Photos.importWaiting(app) > 0) got++;
             } catch (IOException e) {
                 failed++;
-                AppLog.w("pexels: photo skipped: " + e.getMessage());
+                AppLog.w("stock: photo skipped: " + e.getMessage());
             } finally {
                 part.delete();
             }
@@ -140,18 +183,18 @@ final class PexelsPhotos {
         return got;
     }
 
-    private static HttpURLConnection open(String url, boolean withKey) throws IOException {
+    private static HttpURLConnection open(String url, String authorization) throws IOException {
         HttpURLConnection http = (HttpURLConnection) new URL(url).openConnection();
         http.setInstanceFollowRedirects(false);   // the key would go along to another host
         http.setConnectTimeout(10_000);
         http.setReadTimeout(30_000);
-        if (withKey) http.setRequestProperty("Authorization", key);
+        if (authorization != null) http.setRequestProperty("Authorization", authorization);
         http.setRequestProperty("User-Agent", "FreeMyTV");
         return http;
     }
 
-    private static String request(String url) throws IOException {
-        HttpURLConnection http = open(url, true);
+    private static String request(String url, String authorization) throws IOException {
+        HttpURLConnection http = open(url, authorization);
         try {
             int code = http.getResponseCode();
             if (code != 200) throw new IOException("HTTP " + code);
@@ -167,7 +210,7 @@ final class PexelsPhotos {
     }
 
     private static void download(String url, File to) throws IOException {
-        HttpURLConnection http = open(url, false);
+        HttpURLConnection http = open(url, null);
         try {
             int code = http.getResponseCode();
             if (code != 200) throw new IOException("HTTP " + code);
