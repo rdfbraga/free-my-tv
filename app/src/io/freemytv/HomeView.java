@@ -1320,7 +1320,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
 
     /** The plain background's colour at height y (0 = top, 1 = bottom), as drawLightSky draws it. */
     private int plainAt(float y, int card) {
-        if (!continueMode()) return blend(0xFFEBEBF0, 0xFF1E8AA8, night);
+        if (!continueMode()) return blend(0xFFEBEBF0, 0xFF379CC8, night);
         return blend(tintColor(card), 0xFF000000, 0.2f * y);   // under drawTint's shade
     }
 
@@ -2198,7 +2198,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
             tmp.offset(0, drop * 1.6f);
             shadow.setColor(Ui.alpha(0x66000000, dk));
             shadows.draw(c, tmp, radius, SHADOW_BLUR * k, shadow);
-            scene.glass(c, r, radius, 0xFFFFFFFF, 0.3f, 0, 0, 0.02f, 1, dk);   // frosted white over the blue
+            scene.glass(c, r, radius, 0xFFFFFFFF, 0.1f, 0, 0, 0.02f, 1, dk);   // clear glass over the blue
         }
     }
 
@@ -4643,7 +4643,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         android.graphics.ColorFilter v = veil(tone(0.32f, 0.42f) * Ui.clamp(drawer.value), blend(0xFFFFFFFF, 0xFF000000, night));
         if (bgTo == null || (fading && bgFrom == null)) {
             if (lightGradient == null) lightGradient = Ui.gradient(h, 0xFFF5F5F7, 0xFFE2E2E7);
-            if (nightGradient == null) nightGradient = Ui.gradient(h, 0xFF2B7BD9, 0xFF1B8C9C, 0xFF0A3B58, 0.62f);
+            if (nightGradient == null) nightGradient = Ui.gradient(h, 0xFF4396F0, 0xFF31A8BE, 0xFF1F7396, 0.62f);
             fill.setColorFilter(v);
             fill.setColor(0xFF000000);
             if (continueMode()) {
