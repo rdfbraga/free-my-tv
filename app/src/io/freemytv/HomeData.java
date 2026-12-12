@@ -360,7 +360,12 @@ final class HomeData {
 
     /** The Ibovespa row: a Brazilian TV (BRL) with the quotes card on. */
     static boolean showsIbov() {
-        return Prefs.quotes() && CURRENCY.equals("BRL");
+        return Prefs.quotes() && ibovOffered() && Prefs.ibov();
+    }
+
+    /** Home Settings offers the Ibovespa row where the currency is BRL. */
+    static boolean ibovOffered() {
+        return CURRENCY.equals("BRL");
     }
 
     /** The index in points, as 128.534 (the language's grouping). */

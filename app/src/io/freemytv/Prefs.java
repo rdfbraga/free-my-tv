@@ -401,6 +401,9 @@ final class Prefs {
 
     static boolean coin(int i) { return sp().getBoolean("coin" + i, true); }
     static void setCoin(int i, boolean on) { put("coin" + i, on); }
+    /** The Ibovespa row of the quotes card (offered only on a Brazilian TV: HomeData.ibovOffered). */
+    static boolean ibov() { return sp().getBoolean("ibov", true); }
+    static void setIbov(boolean on) { put("ibov", on); }
 
     /**
      * Also list the TV's own system apps (Settings, Files, the manufacturer's apps) in All Apps and the shelf editor.
