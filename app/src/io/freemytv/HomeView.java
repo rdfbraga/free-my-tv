@@ -101,8 +101,8 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
     // Corner capsule: the height and top offset of the tvOS tab bar (68 and 46).
     private static final float CAPSULE_TOP = 46, CAPSULE_H = 68, BUTTON = 56;
     // Bottom drawer (measured with it open; everything moves up by SHIFT).
-    private static final float SHIFT = 560, ROW_TITLE_1 = 730, ROW_TOP_1 = 746, ROW_TITLE_2 = 884, ROW_TOP_2 = 900, ROW_H = 104;
-    private static final float CARDS_TOP = 690, CARDS_H = 330;   // the weather and quotes cards, bottom right
+    private static final float SHIFT = 560, ROW_TITLE_1 = 316, ROW_TOP_1 = 328, ROW_TITLE_2 = 470, ROW_TOP_2 = 482, ROW_H = 104;
+    private static final float CARDS_TOP = 270, CARDS_H = 336;   // the inputs, weather and quotes cards, in the middle
     // "All Apps" sheet.
     private static final int COLUMNS = 5, VISIBLE_ROWS = 3;
     private static final float GRID_W = 300, GRID_H = 169, GRID_GAP = 40, GRID_ROW = 239, GRID_TOP = 196, GRID_RADIUS = 22;
@@ -121,8 +121,8 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
     private static final float L_TALL_W = 320, L_CARD_GAP = 40, L_BUTTON = 68, L_BUTTON_GAP = 20, L_BUTTON_CY = 103;
     private static final float L_STATUS = 25, L_STATUS_GAP = 22;
     private static final String[] STATUS_SYMBOLS = {"wifi", "ethernet", "bluetooth", "usb"};
-    private static final float L_PLATTER_TOP = 430, L_TILE_H = 126;
-    private static final float L_DATE_BASE = 150, L_CLOCK_BASE = 320, L_WEATHER_BASE = 626, L_QUOTES_BASE = 694;
+    private static final float L_PLATTER_TOP = 814, L_TILE_H = 126;
+    private static final float L_DATE_BASE = 96, L_CLOCK_BASE = 196, L_WEATHER_BASE = 626, L_QUOTES_BASE = 694;
     private static final int L_INK = 0xFF1D1D1F, L_DIM = 0xFF6E6E73, L_FAINT = 0xFF8E8E93;
     private static String[] tabs;
     private static int tabsGeneration = -1;
@@ -297,7 +297,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
     private int drawerHome;            // where the Home Assistant tiles start (the list's size without them)
     private Spring[] drawerFocus = new Spring[0];
     private RectF[] drawerRects = new RectF[0];
-    private final RectF weatherCard = new RectF(), quotesCard = new RectF();
+    private final RectF inputsCard = new RectF(), weatherCard = new RectF(), quotesCard = new RectF();
     private final Spring drawer = new Spring(0.46f, 0.92f, 0);
     private boolean drawerOpen;
     private int drawerIndex;
@@ -852,7 +852,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         // cheaper for the GPU to composite on every frame of the drawer animation.
         measure(platter, width, Math.round(320 * kk));
         measure(tiles, width, Math.round(270 * kk));
-        measure(drawerLayer, width, Math.round(600 * kk));
+        measure(drawerLayer, width, Math.round(440 * kk));
         measure(sheetLayer, width, height);
         measure(menuLayer, width, height);
         measure(toastLayer, width, Math.round(220 * kk));   // full width: a toast may sit right of a long title
@@ -870,9 +870,9 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         sky.layout(0, 0, width, height);
         place(heroLayer, 0, 0);
         place(status, statusWide ? 0 : width - status.getMeasuredWidth(), 0);
-        place(platter, 0, Math.round(370 * kk));   // the shelf's glass, under the clock (L_PLATTER_TOP)
-        place(tiles, 0, Math.round(400 * kk));
-        place(drawerLayer, 0, Math.round(470 * kk));
+        place(platter, 0, Math.round(754 * kk));   // the shelf's glass, under the clock (L_PLATTER_TOP)
+        place(tiles, 0, Math.round(784 * kk));
+        place(drawerLayer, 0, Math.round(240 * kk));
         sheetLayer.layout(0, 0, width, height);
         menuLayer.layout(0, 0, width, height);
         sheetLayer.setPivotX(width / 2f);
@@ -931,8 +931,8 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         lQuote = Ui.numbers(Ui.regular, 21 * k, L_FAINT);
         lTip = Ui.text(Ui.semibold, 25 * k, L_INK);
         lTip.setTextAlign(Paint.Align.CENTER);
-        lDate = Ui.text(Ui.semibold, 34 * k, L_DIM);
-        lClock = Ui.numbers(Ui.light, 150 * k, L_INK);
+        lDate = Ui.text(Ui.semibold, 30 * k, L_DIM);
+        lClock = Ui.numbers(Ui.light, 112 * k, L_INK);
         lClock.setLetterSpacing(-0.01f);
         lWeather = Ui.text(Ui.medium, 34 * k, L_DIM);
         lClockQuote = Ui.numbers(Ui.medium, 28 * k, L_DIM);
@@ -2067,9 +2067,9 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
 
     private void layoutDrawer() {
         int n = drawerItems.size();
-        float left = MARGIN * k, right = CONTENT_R * k;
+        float left = (MARGIN + 32) * k, right = CONTENT_R * k;
         // The left column: the inputs on the top row, the shortcuts (and Home Assistant) on the row below.
-        float tilesRight = 640 * k;
+        float tilesRight = 608 * k;
         float gap = 18 * k;
         int perRow = Math.max(1, Math.max(drawerInputs, n - drawerInputs));
         float tw = Math.min(ROW_H * k, (tilesRight - left - (perRow - 1) * gap) / perRow);   // square tiles
@@ -2085,8 +2085,10 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         }
         float cardsTop = CARDS_TOP * k;
         // The weather card sits in the middle; the quotes take what is left on the right.
-        weatherCard.set(660 * k, cardsTop, 1300 * k, cardsTop + CARDS_H * k);
-        quotesCard.set(1320 * k, cardsTop, right, cardsTop + CARDS_H * k);
+        inputsCard.set(MARGIN * k, cardsTop, 640 * k, cardsTop + CARDS_H * k);
+        weatherCard.set(670 * k, cardsTop, 1330 * k, cardsTop + CARDS_H * k);
+        quotesCard.set(1360 * k, cardsTop, right, cardsTop + CARDS_H * k);
+        snap(inputsCard);
         snap(weatherCard);
         snap(quotesCard);
         // The symbols at their sizes at rest and focused: drawing them never scales one.
@@ -2192,6 +2194,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         hourTemp.setColor(drawerInk(0.95f));
         dayLow.setColor(tone(L_DIM, 0xADFFFFFF));
         pricePaint.setColor(drawerInk(0.95f));
+        drawerCard(c, inputsCard);
         if (drawerInputs > 0) c.drawText(Ui.tr("Inputs"), drawerRects[0].left + 4 * k, ROW_TITLE_1 * k, rowTitle);
         if (drawerInputs < drawerHome) c.drawText(Ui.tr("Shortcuts"), drawerRects[drawerInputs].left + 4 * k, ROW_TITLE_2 * k, rowTitle);
         if (drawerHome < drawerItems.size()) c.drawText("Home Assistant", drawerRects[drawerHome].left + 4 * k, ROW_TITLE_2 * k, rowTitle);
@@ -3177,17 +3180,15 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
                     if (next == shelfIndex) return;
                     shelfIndex = next;
                 } else if (dy < 0) {
-                    if (hero != null && hero.button) {
-                        zone = Z_HERO;
-                    } else if (!statusItems.isEmpty()) {
-                        zone = Z_STATUS;
-                        statusIndex = shelf.isEmpty() ? 0 : nearest(statusRects, tileRects[shelfIndex].centerX());
-                    } else {
-                        return;
-                    }
-                } else {
+                    // The shelf is at the bottom: up goes to the cards, landing on their lowest row.
                     if (drawerItems.isEmpty()) return;
                     openDrawer();
+                    if (drawerInputs > 0 && drawerInputs < drawerItems.size()) {
+                        drawerIndex = nearestIn(drawerInputs, drawerItems.size(), tileRects[shelfIndex].centerX());
+                        for (int i = 0; i < drawerFocus.length; i++) drawerFocus[i].snap(i == drawerIndex ? 1 : 0);
+                    }
+                } else {
+                    return;
                 }
                 break;
             case Z_HERO:
@@ -3209,6 +3210,11 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
                 } else if (dy > 0) {
                     if (hero != null && hero.button) {
                         zone = Z_HERO;
+                    } else if (!drawerItems.isEmpty()) {
+                        // Down from the top buttons goes to the cards, landing on their top row.
+                        zone = Z_DRAWER;
+                        drawerIndex = nearestIn(0, drawerInputs > 0 ? drawerInputs : drawerItems.size(), statusRects[statusIndex].centerX());
+                        for (int i = 0; i < drawerFocus.length; i++) drawerFocus[i].snap(i == drawerIndex ? 1 : 0);
                     } else {
                         zone = Z_SHELF;
                         if (!shelf.isEmpty()) shelfIndex = nearest(tileRects, statusRects[statusIndex].centerX());
@@ -3241,13 +3247,17 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
                     // Up from the shortcuts goes back to the inputs row.
                     drawerIndex = nearestIn(0, drawerInputs, drawerRects[drawerIndex].centerX());
                 } else if (dy < 0) {
-                    closeDrawer();
+                    // Up from the top row goes to the top buttons.
+                    if (statusItems.isEmpty()) return;
+                    zone = Z_STATUS;
+                    statusIndex = nearest(statusRects, drawerRects[drawerIndex].centerX());
                 } else if (talkBack() && !widgets().isEmpty()) {
                     // Only with TalkBack: the widgets are there to be read, and this is how it gets to them.
                     zone = WIDGETS;
                     widgetIndex = widgets().get(0);
                 } else {
-                    return;
+                    // Down from the bottom row goes to the shelf.
+                    closeDrawer();
                 }
                 break;
         }
