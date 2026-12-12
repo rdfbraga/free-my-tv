@@ -422,6 +422,28 @@ final class Ui {
 
     static final int[] BAYER = {0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5};
 
+    /** A vertical gradient through a middle colour at `midAt` (0..1 of the height), dithered like the two-colour one. */
+    static Shader gradient(int height, int top, int mid, int bottom, float midAt) {
+        int n = Math.max(2, height);
+        int[] px = new int[4 * n];
+        for (int y = 0; y < n; y++) {
+            float t = y / (float) (n - 1);
+            int from = t < midAt ? top : mid, to = t < midAt ? mid : bottom;
+            float u = t < midAt ? t / midAt : (t - midAt) / (1 - midAt);
+            for (int x = 0; x < 4; x++) {
+                float d = (BAYER[(y & 3) * 4 + x] + 0.5f) / 16f;
+                int c = 0;
+                for (int s = 0; s < 32; s += 8) {
+                    float p = (from >>> s) & 255, q = (to >>> s) & 255;
+                    c |= Math.min(255, (int) (p + (q - p) * u + d)) << s;
+                }
+                px[y * 4 + x] = c;
+            }
+        }
+        Bitmap b = Bitmap.createBitmap(px, 4, n, Bitmap.Config.ARGB_8888);
+        return new BitmapShader(b, Shader.TileMode.REPEAT, Shader.TileMode.CLAMP);
+    }
+
     static Shader gradient(int height, int top, int bottom) {
         int n = Math.max(2, height);
         int[] px = new int[4 * n];

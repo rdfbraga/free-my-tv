@@ -1316,7 +1316,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
 
     /** The plain background's colour at height y (0 = top, 1 = bottom), as drawLightSky draws it. */
     private int plainAt(float y, int card) {
-        if (!continueMode()) return blend(0xFFEBEBF0, 0xFF3375F0, night);
+        if (!continueMode()) return blend(0xFFEBEBF0, 0xFF1F7FCB, night);
         return blend(tintColor(card), 0xFF000000, 0.2f * y);   // under drawTint's shade
     }
 
@@ -4639,7 +4639,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         android.graphics.ColorFilter v = veil(tone(0.32f, 0.42f) * Ui.clamp(drawer.value), blend(0xFFFFFFFF, 0xFF000000, night));
         if (bgTo == null || (fading && bgFrom == null)) {
             if (lightGradient == null) lightGradient = Ui.gradient(h, 0xFFF5F5F7, 0xFFE2E2E7);
-            if (nightGradient == null) nightGradient = Ui.gradient(h, 0xFF4A94FF, 0xFF2058E0);
+            if (nightGradient == null) nightGradient = Ui.gradient(h, 0xFF4B9BFF, 0xFF1D8FC4, 0xFF082C55, 0.6f);
             fill.setColorFilter(v);
             fill.setColor(0xFF000000);
             if (continueMode()) {
