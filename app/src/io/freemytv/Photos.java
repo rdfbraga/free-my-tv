@@ -29,7 +29,7 @@ import java.util.concurrent.Executors;
  * folder, turned upright (EXIF), kept whole at the screensaver's size (never cropped: see decode) and re-encoded (which
  * also drops its GPS and other tags), and the original is deleted. While they are on (Home Settings > My Photos), the screensaver shows them
  * instead of the picks' photos, in the order they came, and without picks (no TMDB key) one of them is the home
- * screen's background, a new one every hour.
+ * screen's background, a new one every 3 hours.
  */
 final class Photos {
     private Photos() {}
@@ -132,10 +132,12 @@ final class Photos {
     private static final Handler main = new Handler(Looper.getMainLooper());
     private static File built, building;
     private static Backdrop backdrop;
+    /** The background changes this often (the photo is picked by the clock, so every screen agrees). */
+    private static final long BACKGROUND_MS = 3 * 3_600_000L;
 
     /**
-     * This hour's photo, ready to draw as the home screen's background, or null (off, or the first one still being
-     * built). When the hour changes, the previous one stays until the new one is ready; then `ready` runs.
+     * This period's photo, ready to draw as the home screen's background, or null (off, or the first one still being
+     * built). When the period changes, the previous one stays until the new one is ready; then `ready` runs.
      */
     static synchronized Backdrop backdrop(Context c, Runnable ready) {
         if (!on(c)) {
@@ -144,7 +146,7 @@ final class Photos {
             return null;
         }
         List<File> list = files(c);
-        File want = list.get((int) ((System.currentTimeMillis() / 3_600_000L) % list.size()));
+        File want = list.get((int) ((System.currentTimeMillis() / BACKGROUND_MS) % list.size()));
         if (!want.equals(built) && !want.equals(building)) {
             building = want;
             worker.execute(() -> {

@@ -25,7 +25,7 @@ import java.util.concurrent.Executors;
 
 /**
  * My Photos from a free stock-photo service (Unsplash, else Pixabay), with the person's own key sent to the TV by
- * tools/send_key.py into Secrets (never in the APK): once a day a handful of landscape photos for QUERY come through
+ * tools/send_key.py into Secrets (never in the APK): once a day a handful of landscape photos of beaches and landscapes (QUERIES) come through
  * the same import as the ones a computer sends. They are kept as the "service" photos (the same names as ImmichPhotos's,
  * so they are replaced as a set and never mix with tools/photos.py's, which stay). The key goes only to its service's
  * API host; the pictures come from the service's image host, and nothing is followed on a redirect. A TV without a
@@ -35,11 +35,15 @@ final class StockPhotos {
     private StockPhotos() {}
 
     /** What to look for. */
-    private static final String QUERY = "Maragogi beach";   // Unsplash and Pixabay both search by words
-    private static final long EVERY_MS = 24 * 3_600_000L;
+    private static final String[] QUERIES = {"tropical beach", "turquoise sea aerial", "sunset beach", "beautiful landscape",
+            "mountain lake", "waterfall nature", "island paradise", "coast cliffs ocean", "forest valley mist", "northern lights",
+            "desert dunes", "palm trees beach", "lagoon", "alpine meadow", "volcano landscape"};
+    /** Different searches in one sync, so the set is a mix of places. */
+    private static final int SEARCHES = 4;
+    private static final long EVERY_MS = 24 * 3_600_000L;   // new photos once a day (Photos changes the shown one every 3 hours)
     private static final long RETRY_MS = 30 * 60_000L;
     private static final long CLAIM_MS = 3_600_000L;
-    private static final int COUNT = 10;
+    private static final int COUNT = 12;
     /** The biggest photo taken (a 1.9k one is about 300 KB). */
     private static final long MAX_BYTES = 12L << 20;
     private static final String UNSPLASH_API = "https://api.unsplash.com/", UNSPLASH_IMAGES = "https://images.unsplash.com/";
@@ -112,12 +116,29 @@ final class StockPhotos {
     }
 
     private static List<Found> search() throws Exception {
+        List<String> words = new ArrayList<>(java.util.Arrays.asList(QUERIES));
+        Collections.shuffle(words);
+        List<Found> out = new ArrayList<>();
+        IOException last = null;
+        for (int i = 0; i < SEARCHES; i++) {
+            try {
+                out.addAll(search(words.get(i)));
+            } catch (IOException e) {
+                last = e;
+            }
+        }
+        if (out.isEmpty() && last != null) throw last;
+        return out;
+    }
+
+    /** The first photos of one search (a few from each, so no search takes the whole set). */
+    private static List<Found> search(String query) throws Exception {
         List<Found> out = new ArrayList<>();
         int page = 1 + new Random().nextInt(2);
-        String q = URLEncoder.encode(QUERY, "UTF-8");
+        String q = URLEncoder.encode(query, "UTF-8");
         if (!unsplash.isEmpty()) {
             JSONObject found = new JSONObject(request(UNSPLASH_API + "search/photos?query=" + q
-                    + "&orientation=landscape&per_page=30&page=" + page, "Client-ID " + unsplash));
+                    + "&orientation=landscape&per_page=6&page=" + page, "Client-ID " + unsplash));
             JSONArray list = found.optJSONArray("results");
             for (int i = 0; list != null && i < list.length(); i++) {
                 JSONObject p = list.getJSONObject(i);
@@ -130,7 +151,7 @@ final class StockPhotos {
             }
         } else {
             JSONObject found = new JSONObject(request(PIXABAY_API + "?key=" + pixabay + "&q=" + q
-                    + "&image_type=photo&orientation=horizontal&min_width=1600&safesearch=true&per_page=30&page=" + page, null));
+                    + "&image_type=photo&orientation=horizontal&min_width=1600&safesearch=true&per_page=6&page=" + page, null));
             JSONArray list = found.optJSONArray("hits");
             for (int i = 0; list != null && i < list.length(); i++) {
                 JSONObject p = list.getJSONObject(i);
