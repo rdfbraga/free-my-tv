@@ -2443,12 +2443,13 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
             c.drawText(priceText[i], right - 118 * k, base, pricePaint);
             double change = data.changes[i];
             if (Double.isNaN(change)) continue;
-            int color = change >= 0 ? tone(0xFF248A3D, UP_COLOR) : tone(0xFFD70015, DOWN_COLOR);
+            // Solid pills with white text: readable over any photo
+            int color = change >= 0 ? 0xFF1B8F4B : 0xFFC93636;
             tmp.set(right - 98 * k, mid - 17 * k, right, mid + 17 * k);
             fill.setShader(null);
-            fill.setColor(Ui.alpha(color, 0.2f));
+            fill.setColor(Ui.alpha(color, 0.95f));
             c.drawRoundRect(tmp, 17 * k, 17 * k, fill);
-            changePaint.setColor(color);
+            changePaint.setColor(0xFFFFFFFF);
             c.drawText(changeText[i], tmp.centerX(), mid + Ui.halfCap(changePaint), changePaint);
         }
     }
