@@ -174,6 +174,8 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
     private final int[] neutralGlassPx = new int[Backdrop.GW * Backdrop.GH], neutralFrostPx = new int[Backdrop.FW * Backdrop.FH];
     private boolean nightPair;          // the glass holds both photos (day and night), blended by `night`
     private Shader nightGradient;
+    private Shader[] clouds;   // soft white patches high in the sky (centre x, y and radius in the 1920x1080 design space)
+    private static final float[][] CLOUDS = {{1250, 110, 540}, {420, 150, 380}, {1640, 300, 420}};
 
     // At the top: tabs (0 to 2) and icon-only buttons (3 to 5); the three cards
     private int tab, topIndex, cardIndex;
@@ -940,6 +942,8 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         lWeather = Ui.text(Ui.medium, 34 * k, L_DIM);
         lClockQuote = Ui.numbers(Ui.medium, 28 * k, L_DIM);
         lightGradient = tintShade = null;
+        nightGradient = null;
+        clouds = null;
         buttonPaint = Ui.text(Ui.semibold, 29 * k, INK);
         capsuleText = Ui.numbers(Ui.medium, 29 * k, 0xF2FFFFFF);
         tipPaint = Ui.text(Ui.semibold, 25 * k, 0xF2FFFFFF);
@@ -1316,7 +1320,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
 
     /** The plain background's colour at height y (0 = top, 1 = bottom), as drawLightSky draws it. */
     private int plainAt(float y, int card) {
-        if (!continueMode()) return blend(0xFFEBEBF0, 0xFF1F7FCB, night);
+        if (!continueMode()) return blend(0xFFEBEBF0, 0xFF1E8AA8, night);
         return blend(tintColor(card), 0xFF000000, 0.2f * y);   // under drawTint's shade
     }
 
@@ -4639,7 +4643,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         android.graphics.ColorFilter v = veil(tone(0.32f, 0.42f) * Ui.clamp(drawer.value), blend(0xFFFFFFFF, 0xFF000000, night));
         if (bgTo == null || (fading && bgFrom == null)) {
             if (lightGradient == null) lightGradient = Ui.gradient(h, 0xFFF5F5F7, 0xFFE2E2E7);
-            if (nightGradient == null) nightGradient = Ui.gradient(h, 0xFF4B9BFF, 0xFF1D8FC4, 0xFF082C55, 0.6f);
+            if (nightGradient == null) nightGradient = Ui.gradient(h, 0xFF2B7BD9, 0xFF1B8C9C, 0xFF0A3B58, 0.62f);
             fill.setColorFilter(v);
             fill.setColor(0xFF000000);
             if (continueMode()) {
@@ -4653,6 +4657,21 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
                 fill.setAlpha(Math.round(255 * night));
                 c.drawRect(screen, fill);
                 fill.setAlpha(255);
+                if (clouds == null) {
+                    clouds = new Shader[CLOUDS.length];
+                    for (int i = 0; i < CLOUDS.length; i++) {
+                        clouds[i] = new android.graphics.RadialGradient(CLOUDS[i][0] * k, CLOUDS[i][1] * k, CLOUDS[i][2] * k,
+                                0x38FFFFFF, 0x00FFFFFF, Shader.TileMode.CLAMP);
+                    }
+                }
+                fill.setColor(0xFF000000);
+                for (int i = 0; i < CLOUDS.length; i++) {
+                    c.save();
+                    c.scale(1, 0.42f, CLOUDS[i][0] * k, CLOUDS[i][1] * k);   // wide and flat, like a cloud
+                    fill.setShader(clouds[i]);
+                    c.drawCircle(CLOUDS[i][0] * k, CLOUDS[i][1] * k, CLOUDS[i][2] * k, fill);
+                    c.restore();
+                }
             }
             fill.setShader(null);
             fill.setColorFilter(null);
