@@ -85,7 +85,9 @@ final class StockPhotos {
         if (!configured(c) || running) return;
         Context app = c.getApplicationContext();
         File stamp = new File(app.getFilesDir(), "stock-sync");
-        if (Math.abs(System.currentTimeMillis() - stamp.lastModified()) < EVERY_MS) return;   // 0 when never
+        long age = Math.abs(System.currentTimeMillis() - stamp.lastModified());   // since 0 when never
+        // Once a day, or with no photo at all (removed in Home Settings, say) as soon as a retry is allowed
+        if (age < EVERY_MS && !(age >= RETRY_MS && Photos.count(app) == 0)) return;
         if (!take(app)) return;
         running = true;
         WORKER.execute(() -> {
