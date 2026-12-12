@@ -2194,7 +2194,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
             tmp.offset(0, drop * 1.6f);
             shadow.setColor(Ui.alpha(0x66000000, dk));
             shadows.draw(c, tmp, radius, SHADOW_BLUR * k, shadow);
-            scene.glass(c, r, radius, SMOKE, 0.4f, 0, 0, 0.02f, 1, dk);
+            scene.glass(c, r, radius, 0xFFFFFFFF, 0.3f, 0, 0, 0.02f, 1, dk);   // frosted white over the blue
         }
     }
 
