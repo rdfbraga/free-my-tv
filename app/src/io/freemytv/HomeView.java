@@ -104,7 +104,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
     private static final float SHIFT = 560, ROW_TITLE_1 = 316, ROW_TOP_1 = 328, ROW_TITLE_2 = 470, ROW_TOP_2 = 482, ROW_H = 104;
     /** false: no standing inputs/shortcuts card; the HDMI Inputs button opens the list over the cards, until you leave it. */
     private static final boolean INPUT_CARDS = false;
-    private static final float CARDS_TOP = 270, CARDS_H = 336;   // the inputs, weather and quotes cards, in the middle
+    private static final float CARDS_TOP = 270, CARDS_H = 450;   // the inputs, weather and quotes cards, in the middle
     // "All Apps" sheet.
     private static final int COLUMNS = 5, VISIBLE_ROWS = 3;
     private static final float GRID_W = 300, GRID_H = 169, GRID_GAP = 40, GRID_ROW = 239, GRID_TOP = 196, GRID_RADIUS = 22;
@@ -2310,39 +2310,33 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         fill.setColor(tone(0x1A000000, 0x24FFFFFF));
         c.drawRoundRect(split - k, r.top + 34 * k, split + k, r.bottom - 34 * k, k, k, fill);
         float hx = split + 30 * k;
+        // The next hours on top, the next days under them as a list: the weekday, its symbol, the chance of rain, the high and the low.
+        float hw = (r.right - 30 * k - hx) / 6;
+        for (int i = 0; i < wx.hours.size() && i < 6; i++) {
+            float hc = hx + hw * (i + 0.5f);
+            c.drawText(hourText[i], hc, r.top + 90 * k, hourPaint);
+            Symbols.draw(getContext(), c, Symbols.weather(wx.hourCode.get(i), wx.hourDay.get(i)), hc, r.top + 128 * k, 30 * k, drawerInk(0.9f));
+            c.drawText(hourTempText[i], hc, r.top + 176 * k, hourTemp);
+        }
         if (textDays) {
-            // The next days as a list: the weekday, its symbol, the high and the low, one row each.
             float width = r.right - 34 * k - hx;
+            fill.setShader(null);
+            fill.setColor(tone(0x1A000000, 0x24FFFFFF));
+            c.drawRect(hx, r.top + 204 * k, hx + width, r.top + 205 * k, fill);
             float dayX = hx + width * 0.12f, iconX = hx + width * 0.32f, rainX = hx + width * 0.50f, maxX = hx + width * 0.70f, lowX = hx + width * 0.88f;
             for (int i = 0; i < wx.days.size() && i < 5; i++) {
-                float base = r.top + (96 + 44 * i) * k, mid = base - Ui.cap(hourPaint) / 2;
-                if (i > 0) {
-                    fill.setShader(null);
-                    fill.setColor(tone(0x1A000000, 0x24FFFFFF));
-                    c.drawRect(hx, base - 34 * k, hx + width, base - 33 * k, fill);
-                }
+                float base = r.top + (252 + 42 * i) * k, mid = base - Ui.cap(hourPaint) / 2;
                 c.drawText(dayText[i], dayX, base, hourPaint);
                 Symbols.draw(getContext(), c, Symbols.weather(wx.dayCode.get(i), true), iconX, mid, 28 * k, drawerInk(0.9f));
                 c.drawText(dayRainText[i], rainX, base, hourPaint);
                 c.drawText(dayMaxText[i], maxX, base, hourTemp);
                 c.drawText(dayMinText[i], lowX, base, dayLow);
             }
-            float sx = hx, base = r.top + 314 * k;
-            if (wx.sunrise != 0) sx = sunItem(c, "sunrise", sunriseText, sx, base) + 36 * k;
-            if (wx.sunset != 0) sunItem(c, "sunset", sunsetText, sx, base);
-            return;
-        } else {
-            float hw = (r.right - 30 * k - hx) / 6;
-            for (int i = 0; i < wx.hours.size() && i < 6; i++) {
-                float hc = hx + hw * (i + 0.5f);
-                c.drawText(hourText[i], hc, r.top + 96 * k, hourPaint);
-                Symbols.draw(getContext(), c, Symbols.weather(wx.hourCode.get(i), wx.hourDay.get(i)), hc, r.top + 142 * k, 30 * k, drawerInk(0.9f));
-                c.drawText(hourTempText[i], hc, r.top + 196 * k, hourTemp);
-            }
         }
-        float sx = hx, base = r.top + 258 * k;
-        if (wx.sunrise != 0) sx = sunItem(c, "sunrise", sunriseText, sx, base) + 36 * k;
-        if (wx.sunset != 0) sunItem(c, "sunset", sunsetText, sx, base);
+        // Sunrise and sunset under the day's high and low, in the left column
+        float sx = x, base = r.top + 306 * k;
+        if (wx.sunrise != 0) sunItem(c, "sunrise", sunriseText, sx, base);
+        if (wx.sunset != 0) sunItem(c, "sunset", sunsetText, sx, base + 44 * k);
     }
 
     private void refreshDrawerText() {
@@ -2356,7 +2350,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
             weatherTitle = Prefs.city().isEmpty() ? Ui.tr("Weather") : Prefs.city();
             nowTemp = HomeData.degrees(wx.temp);
             highLow = HomeData.highLow(wx, "   ");
-            textDays = Prefs.forecast().equals("days") && !wx.days.isEmpty();   // no days yet (an older forecast, offline): the hours
+            textDays = !wx.days.isEmpty();   // no days yet (an older forecast, offline): the hours
             for (int i = 0; textDays && i < wx.days.size() && i < 5; i++) {
                 dayText[i] = HomeData.weekday(wx.days.get(i));
                 dayMaxText[i] = HomeData.degrees(wx.dayMax.get(i));
@@ -2364,7 +2358,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
                 int rain = i < wx.dayRain.size() ? wx.dayRain.get(i) : -1;
                 dayRainText[i] = rain < 0 ? "" : rain + "%";
             }
-            for (int i = 0; !textDays && i < wx.hours.size() && i < 6; i++) {
+            for (int i = 0; i < wx.hours.size() && i < 6; i++) {
                 hourText[i] = HomeData.hour(wx.hours.get(i));
                 hourTempText[i] = HomeData.degrees(wx.hourTemp.get(i));
             }
@@ -2453,7 +2447,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         int rows = coins.length + (index ? 1 : 0);
         for (int j = 0; j < coins.length; j++) {
             int i = coins[j];
-            float base = r.top + (110 + (rows > 4 ? 46 : 52) * j) * k, mid = base - cap / 2;
+            float base = r.top + (110 + (rows > 4 ? 58 : 66) * j) * k, mid = base - cap / 2;
             float gw = Glyphs.width(getContext(), HomeData.COINS[i], cap);
             Glyphs.coin(getContext(), c, HomeData.COINS[i], x + 14 * k, mid, cap, tone(L_DIM, 0xCCFFFFFF));
             c.drawText(HomeData.coinName(i), x + Math.max(gw, 28 * k) / 2 + 30 * k, base, cardText);
@@ -2471,7 +2465,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         }
         if (index) {
             // Ibovespa: the last row, in points, with the same pill
-            float base = r.top + (110 + (rows > 4 ? 46 : 52) * coins.length) * k, mid = base - cap / 2;
+            float base = r.top + (110 + (rows > 4 ? 58 : 66) * coins.length) * k, mid = base - cap / 2;
             fill.setShader(null);
             fill.setColor(0x33FFFFFF);
             c.drawCircle(x + 14 * k, mid, cap * 0.62f, fill);
