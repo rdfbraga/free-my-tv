@@ -2311,19 +2311,25 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         c.drawRoundRect(split - k, r.top + 34 * k, split + k, r.bottom - 34 * k, k, k, fill);
         float hx = split + 30 * k;
         if (textDays) {
-            // As many days as the column fits (4 in the 640 px card; 5 when there is more room).
-            int days = Math.max(3, Math.min(5, (int) ((r.right - 30 * k - hx) / (70 * k))));
-            float hw = (r.right - 30 * k - hx) / days;
-            for (int i = 0; i < wx.days.size() && i < days; i++) {
-                float hc = hx + hw * (i + 0.5f);
-                c.drawText(dayText[i], hc, r.top + 96 * k, hourPaint);
-                Symbols.draw(getContext(), c, Symbols.weather(wx.dayCode.get(i), true), hc, r.top + 142 * k, 30 * k, drawerInk(0.9f));
-                // The high, then the low dimmed, centered together (closer than the next day, so the pairs read apart).
-                float maxW = hourTemp.measureText(dayMaxText[i]), minW = dayLow.measureText(dayMinText[i]), gap = 6 * k;
-                float left = hc - (maxW + gap + minW) / 2;
-                c.drawText(dayMaxText[i], left + maxW / 2, r.top + 196 * k, hourTemp);
-                c.drawText(dayMinText[i], left + maxW + gap + minW / 2, r.top + 196 * k, dayLow);
+            // The next days as a list: the weekday, its symbol, the high and the low, one row each.
+            float width = r.right - 34 * k - hx;
+            float dayX = hx + width * 0.14f, iconX = hx + width * 0.38f, maxX = hx + width * 0.62f, lowX = hx + width * 0.84f;
+            for (int i = 0; i < wx.days.size() && i < 5; i++) {
+                float base = r.top + (96 + 44 * i) * k, mid = base - Ui.cap(hourPaint) / 2;
+                if (i > 0) {
+                    fill.setShader(null);
+                    fill.setColor(tone(0x1A000000, 0x24FFFFFF));
+                    c.drawRect(hx, base - 34 * k, hx + width, base - 33 * k, fill);
+                }
+                c.drawText(dayText[i], dayX, base, hourPaint);
+                Symbols.draw(getContext(), c, Symbols.weather(wx.dayCode.get(i), true), iconX, mid, 28 * k, drawerInk(0.9f));
+                c.drawText(dayMaxText[i], maxX, base, hourTemp);
+                c.drawText(dayMinText[i], lowX, base, dayLow);
             }
+            float sx = hx, base = r.top + 314 * k;
+            if (wx.sunrise != 0) sx = sunItem(c, "sunrise", sunriseText, sx, base) + 36 * k;
+            if (wx.sunset != 0) sunItem(c, "sunset", sunsetText, sx, base);
+            return;
         } else {
             float hw = (r.right - 30 * k - hx) / 6;
             for (int i = 0; i < wx.hours.size() && i < 6; i++) {
