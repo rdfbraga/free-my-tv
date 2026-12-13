@@ -104,7 +104,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
     private static final float SHIFT = 560, ROW_TITLE_1 = 316, ROW_TOP_1 = 328, ROW_TITLE_2 = 470, ROW_TOP_2 = 482, ROW_H = 104;
     /** false: no standing inputs/shortcuts card; the HDMI Inputs button opens the list over the cards, until you leave it. */
     private static final boolean INPUT_CARDS = false;
-    private static final float CARDS_TOP = 270, CARDS_H = 450;   // the inputs, weather and quotes cards, in the middle
+    private static final float CARDS_TOP = 296, CARDS_H = 450;   // the inputs, weather and quotes cards, in the middle
     // "All Apps" sheet.
     private static final int COLUMNS = 5, VISIBLE_ROWS = 3;
     private static final float GRID_W = 300, GRID_H = 169, GRID_GAP = 40, GRID_ROW = 239, GRID_TOP = 196, GRID_RADIUS = 22;
@@ -2327,7 +2327,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
             for (int i = 0; i < wx.days.size() && i < 5; i++) {
                 float base = r.top + (252 + 42 * i) * k, mid = base - Ui.cap(hourPaint) / 2;
                 c.drawText(dayText[i], dayX, base, hourPaint);
-                Symbols.draw(getContext(), c, Symbols.weather(wx.dayCode.get(i), true), iconX, mid, 28 * k, drawerInk(0.9f));
+                Symbols.draw(getContext(), c, Symbols.weather(dayIcon(wx, i), true), iconX, mid, 28 * k, drawerInk(0.9f));
                 c.drawText(dayRainText[i], rainX, base, hourPaint);
                 c.drawText(dayMaxText[i], maxX, base, hourTemp);
                 c.drawText(dayMinText[i], lowX, base, dayLow);
@@ -2337,6 +2337,13 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         float sx = x, base = r.top + 306 * k;
         if (wx.sunrise != 0) sunItem(c, "sunrise", sunriseText, sx, base);
         if (wx.sunset != 0) sunItem(c, "sunset", sunsetText, sx, base + 44 * k);
+    }
+
+    /** A day's symbol: a rainy code with only a slim chance of rain (under 30%) shows as cloudy instead. */
+    private static int dayIcon(HomeData.Weather wx, int i) {
+        int code = wx.dayCode.get(i), rain = i < wx.dayRain.size() ? wx.dayRain.get(i) : -1;
+        boolean wet = code >= 51 && code <= 67 || code >= 80 && code <= 82;
+        return wet && rain >= 0 && rain < 30 ? 3 : code;
     }
 
     private void refreshDrawerText() {
