@@ -366,8 +366,8 @@ final class Prefs {
     static boolean weather() { return sp().getBoolean("weather", true); }
     static void setWeather(boolean on) { put("weather", on); }
     /** The weather card's forecast: "hours" (the next 6 hours) or "days" (the next 5 days). */
-    static String forecast() { return "hours".equals(sp().getString("forecast", "days")) ? "hours" : "days"; }
-    static void setForecast(String v) { put("forecast", v); }
+    static String forecast() { return "hours".equals(sp().getString("forecastMode", "days")) ? "hours" : "days"; }
+    static void setForecast(String v) { put("forecastMode", v); }
 
     static boolean nowPlaying() { return sp().getBoolean("nowPlaying", false); }
     static void setNowPlaying(boolean on) {   // committed: the main process reads it right away to allow the listener
