@@ -377,7 +377,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
     private String textLanguage;
     private String weatherTitle, nowTemp, highLow, rainText, sunriseText, sunsetText, staleText;
     private final String[] hourText = new String[6], hourTempText = new String[6];
-    private final String[] dayText = new String[5], dayMaxText = new String[5], dayMinText = new String[5];
+    private final String[] dayText = new String[5], dayMaxText = new String[5], dayMinText = new String[5], dayRainText = new String[5];
     private boolean textDays;   // the weather card shows the next days (Home Settings → Forecast) and has them
     private final String[] priceText = new String[HomeData.COINS.length], changeText = new String[HomeData.COINS.length];
 
@@ -2313,7 +2313,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         if (textDays) {
             // The next days as a list: the weekday, its symbol, the high and the low, one row each.
             float width = r.right - 34 * k - hx;
-            float dayX = hx + width * 0.14f, iconX = hx + width * 0.38f, maxX = hx + width * 0.62f, lowX = hx + width * 0.84f;
+            float dayX = hx + width * 0.12f, iconX = hx + width * 0.32f, rainX = hx + width * 0.50f, maxX = hx + width * 0.70f, lowX = hx + width * 0.88f;
             for (int i = 0; i < wx.days.size() && i < 5; i++) {
                 float base = r.top + (96 + 44 * i) * k, mid = base - Ui.cap(hourPaint) / 2;
                 if (i > 0) {
@@ -2323,6 +2323,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
                 }
                 c.drawText(dayText[i], dayX, base, hourPaint);
                 Symbols.draw(getContext(), c, Symbols.weather(wx.dayCode.get(i), true), iconX, mid, 28 * k, drawerInk(0.9f));
+                c.drawText(dayRainText[i], rainX, base, hourPaint);
                 c.drawText(dayMaxText[i], maxX, base, hourTemp);
                 c.drawText(dayMinText[i], lowX, base, dayLow);
             }
@@ -2360,6 +2361,8 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
                 dayText[i] = HomeData.weekday(wx.days.get(i));
                 dayMaxText[i] = HomeData.degrees(wx.dayMax.get(i));
                 dayMinText[i] = HomeData.degrees(wx.dayMin.get(i));
+                int rain = i < wx.dayRain.size() ? wx.dayRain.get(i) : -1;
+                dayRainText[i] = rain < 0 ? "" : rain + "%";
             }
             for (int i = 0; !textDays && i < wx.hours.size() && i < 6; i++) {
                 hourText[i] = HomeData.hour(wx.hours.get(i));

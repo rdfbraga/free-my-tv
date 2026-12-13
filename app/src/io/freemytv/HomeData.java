@@ -189,7 +189,8 @@ final class HomeData {
         final List<Long> days = new ArrayList<>();
         final List<Double> dayMax = new ArrayList<>();
         final List<Double> dayMin = new ArrayList<>();
-        final List<Integer> dayCode = new ArrayList<>();
+        final List<Integer> dayRain = new ArrayList<>();
+    final List<Integer> dayCode = new ArrayList<>();
     }
 
     private static HomeData instance;
@@ -466,7 +467,8 @@ final class HomeData {
             }
         }
         JSONArray dates = daily.getJSONArray("time"), highs = daily.getJSONArray("temperature_2m_max"),
-                lows = daily.getJSONArray("temperature_2m_min"), codes = daily.optJSONArray("weather_code");
+                lows = daily.getJSONArray("temperature_2m_min"), codes = daily.optJSONArray("weather_code"),
+                rains = daily.optJSONArray("precipitation_probability_max");
         long now = System.currentTimeMillis();
         for (int i = 0; codes != null && i < dates.length() && w.days.size() < 5; i++) {
             String date = dates.getString(i);
@@ -476,6 +478,7 @@ final class HomeData {
             w.dayMax.add(highs.optDouble(i));
             w.dayMin.add(lows.optDouble(i));
             w.dayCode.add(codes.optInt(i, -1));
+            w.dayRain.add(rains == null ? -1 : rains.optInt(i, -1));
         }
         return w;
     }
