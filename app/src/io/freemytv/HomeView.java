@@ -858,7 +858,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         // cheaper for the GPU to composite on every frame of the drawer animation.
         measure(platter, width, Math.round(320 * kk));
         measure(tiles, width, Math.round(296 * kk));
-        measure(drawerLayer, width, Math.round(440 * kk));
+        measure(drawerLayer, width, Math.round(560 * kk));
         measure(sheetLayer, width, height);
         measure(menuLayer, width, height);
         measure(toastLayer, width, Math.round(220 * kk));   // full width: a toast may sit right of a long title
@@ -2111,7 +2111,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
             quotesCard.set(1330 * k, cardsTop, right, cardsTop + CARDS_H * k);
         } else {
             weatherCard.set(80 * k, cardsTop, 960 * k, cardsTop + CARDS_H * k);
-            quotesCard.set(1000 * k, cardsTop, 1840 * k, cardsTop + CARDS_H * k);
+            quotesCard.set(1000 * k, cardsTop, 1840 * k, cardsTop + 340 * k);   // only as tall as its rows
         }
         snap(inputsCard);
         snap(weatherCard);
@@ -2447,7 +2447,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         int rows = coins.length + (index ? 1 : 0);
         for (int j = 0; j < coins.length; j++) {
             int i = coins[j];
-            float base = r.top + (110 + (rows > 4 ? 58 : 66) * j) * k, mid = base - cap / 2;
+            float base = r.top + (110 + (rows > 4 ? 50 : 62) * j) * k, mid = base - cap / 2;
             float gw = Glyphs.width(getContext(), HomeData.COINS[i], cap);
             Glyphs.coin(getContext(), c, HomeData.COINS[i], x + 14 * k, mid, cap, tone(L_DIM, 0xCCFFFFFF));
             c.drawText(HomeData.coinName(i), x + Math.max(gw, 28 * k) / 2 + 30 * k, base, cardText);
@@ -2465,7 +2465,7 @@ final class HomeView extends ViewGroup implements Choreographer.FrameCallback, H
         }
         if (index) {
             // Ibovespa: the last row, in points, with the same pill
-            float base = r.top + (110 + (rows > 4 ? 58 : 66) * coins.length) * k, mid = base - cap / 2;
+            float base = r.top + (110 + (rows > 4 ? 50 : 62) * coins.length) * k, mid = base - cap / 2;
             fill.setShader(null);
             fill.setColor(0x33FFFFFF);
             c.drawCircle(x + 14 * k, mid, cap * 0.62f, fill);
